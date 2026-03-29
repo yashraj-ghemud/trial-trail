@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/utils';
+import { api } from '../lib/axios';
 import { debounce } from '../lib/utils';
 
 interface ExchangeRateResult {

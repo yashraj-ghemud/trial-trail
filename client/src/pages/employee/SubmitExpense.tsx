@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { 
-  Calendar, 
-  DollarSign, 
-  FileText, 
-  CheckCircle, 
+import {
+  Calendar,
+  DollarSign,
+  FileText,
+  CheckCircle,
   Upload,
   X
 } from 'lucide-react';
@@ -18,6 +18,7 @@ import { ReceiptScanner } from '../../components/shared/ReceiptScanner';
 interface OCRResult {
   amount?: string;
   date?: string;
+  currency?: string;
   vendor?: string;
   rawText?: string;
 }
@@ -63,7 +64,7 @@ export const SubmitExpense: React.FC = () => {
     receiptUrl: '',
     receiptText: ''
   });
-  
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
 
@@ -119,7 +120,7 @@ export const SubmitExpense: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (validateForm()) {
       createExpenseMutation.mutate(formData);
     }
@@ -128,7 +129,7 @@ export const SubmitExpense: React.FC = () => {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    
+
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
@@ -142,9 +143,62 @@ export const SubmitExpense: React.FC = () => {
     }
   };
 
+  const normalizeOCRDate = (value?: string): string | undefined => {
+    if (!value) return undefined;
+
+    const trimmed = value.trim().replace(/,/g, '');
+
+    // Already in yyyy-mm-dd
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return trimmed;
+    }
+
+    // yyyy/mm/dd
+    let match = trimmed.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})$/);
+    if (match) {
+      const [, y, m, d] = match;
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+
+    // dd/mm/yyyy or dd-mm-yyyy
+    match = trimmed.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})$/);
+    if (match) {
+      let [, d, m, y] = match;
+      if (y.length === 2) y = `20${y}`;
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+
+    // 12 Jan 2026 or Jan 12 2026
+    const monthMap: Record<string, string> = {
+      jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+      jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+    };
+
+    match = trimmed.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/);
+    if (match) {
+      const [, d, monthText, y] = match;
+      const month = monthMap[monthText.toLowerCase().slice(0, 3)];
+      if (month) {
+        return `${y}-${month}-${d.padStart(2, '0')}`;
+      }
+    }
+
+    match = trimmed.match(/^([A-Za-z]{3,9})\s+(\d{1,2})\s+(\d{4})$/);
+    if (match) {
+      const [, monthText, d, y] = match;
+      const month = monthMap[monthText.toLowerCase().slice(0, 3)];
+      if (month) {
+        return `${y}-${month}-${d.padStart(2, '0')}`;
+      }
+    }
+
+    return undefined;
+  };
+
   const handleOCRComplete = (result: OCRResult, imageUrl: string) => {
     const newFormData = { ...formData };
     const newAutoFilled = new Set<string>();
+    const today = formatDate(new Date());
 
     // Auto-fill detected fields
     if (result.amount && !formData.amount) {
@@ -157,9 +211,18 @@ export const SubmitExpense: React.FC = () => {
       newAutoFilled.add('title');
     }
 
-    if (result.date && !formData.date) {
-      newFormData.date = result.date;
+    const parsedDate = normalizeOCRDate(result.date);
+    if (parsedDate && (formData.date === today || !formData.date || autoFilledFields.has('date'))) {
+      newFormData.date = parsedDate;
       newAutoFilled.add('date');
+    }
+
+    if (result.currency && (formData.currency === 'USD' || autoFilledFields.has('currency'))) {
+      const validCurrency = CURRENCIES.some((currency) => currency.value === result.currency);
+      if (validCurrency) {
+        newFormData.currency = result.currency;
+        newAutoFilled.add('currency');
+      }
     }
 
     if (result.rawText) {
@@ -214,9 +277,8 @@ export const SubmitExpense: React.FC = () => {
                   name="title"
                   value={formData.title}
                   onChange={handleInputChange}
-                  className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    errors.title ? 'border-red-500' : 'border-slate-700'
-                  } ${autoFilledFields.has('title') ? 'ring-2 ring-yellow-500/50 border-yellow-500/30' : ''}`}
+                  className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.title ? 'border-red-500' : 'border-slate-700'
+                    } ${autoFilledFields.has('title') ? 'ring-2 ring-yellow-500/50 border-yellow-500/30' : ''}`}
                   placeholder="What was this expense for?"
                 />
                 {errors.title && (
@@ -242,9 +304,8 @@ export const SubmitExpense: React.FC = () => {
                       onChange={handleInputChange}
                       step="0.01"
                       min="0"
-                      className={`w-full pl-10 pr-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                        errors.amount ? 'border-red-500' : 'border-slate-700'
-                      } ${autoFilledFields.has('amount') ? 'ring-2 ring-yellow-500/50 border-yellow-500/30' : ''}`}
+                      className={`w-full pl-10 pr-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.amount ? 'border-red-500' : 'border-slate-700'
+                        } ${autoFilledFields.has('amount') ? 'ring-2 ring-yellow-500/50 border-yellow-500/30' : ''}`}
                       placeholder="0.00"
                     />
                   </div>
@@ -272,6 +333,9 @@ export const SubmitExpense: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  {autoFilledFields.has('currency') && (
+                    <p className="mt-1 text-xs text-yellow-400">Auto-filled from receipt</p>
+                  )}
                 </div>
               </div>
 
@@ -303,11 +367,10 @@ export const SubmitExpense: React.FC = () => {
                       key={category.value}
                       type="button"
                       onClick={() => handleCategorySelect(category.value)}
-                      className={`p-3 rounded-lg border transition-all duration-200 text-sm font-medium ${
-                        formData.category === category.value
+                      className={`p-3 rounded-lg border transition-all duration-200 text-sm font-medium ${formData.category === category.value
                           ? 'border-indigo-500 bg-indigo-500/20 text-indigo-400'
                           : 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-300'
-                      }`}
+                        }`}
                     >
                       <span className="mr-2">{category.icon}</span>
                       {category.label}
@@ -328,9 +391,8 @@ export const SubmitExpense: React.FC = () => {
                     name="date"
                     value={formData.date}
                     onChange={handleInputChange}
-                    className={`w-full pl-10 pr-3 py-2 bg-slate-800 border rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                      errors.date ? 'border-red-500' : 'border-slate-700'
-                    } ${autoFilledFields.has('date') ? 'ring-2 ring-yellow-500/50 border-yellow-500/30' : ''}`}
+                    className={`w-full pl-10 pr-3 py-2 bg-slate-800 border rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.date ? 'border-red-500' : 'border-slate-700'
+                      } ${autoFilledFields.has('date') ? 'ring-2 ring-yellow-500/50 border-yellow-500/30' : ''}`}
                   />
                 </div>
                 {errors.date && (
@@ -351,9 +413,8 @@ export const SubmitExpense: React.FC = () => {
                   value={formData.description}
                   onChange={handleInputChange}
                   rows={4}
-                  className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none ${
-                    errors.description ? 'border-red-500' : 'border-slate-700'
-                  }`}
+                  className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none ${errors.description ? 'border-red-500' : 'border-slate-700'
+                    }`}
                   placeholder="Add details, receipts reference, vendor name..."
                 />
                 {errors.description && (

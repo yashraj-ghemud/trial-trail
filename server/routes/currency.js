@@ -1,12 +1,9 @@
 import express from 'express';
-import { getExchangeRate } from '../controllers/expensesController.js';
-import { verifyToken } from '../middleware/auth.js';
+import { getExchangeRateEndpoint } from '../controllers/expensesController.js';
 
 const router = express.Router();
 
-// All routes require authentication
-router.use(verifyToken);
-
-router.get('/exchange-rate', getExchangeRate);
+// Get exchange rate
+router.get('/rate', getExchangeRateEndpoint);
 
 export default router;

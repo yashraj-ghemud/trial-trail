@@ -1,14 +1,14 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Plus, 
-  Receipt, 
-  CheckSquare, 
-  BarChart3, 
-  Users, 
-  Settings, 
-  FileText, 
+import {
+  LayoutDashboard,
+  Plus,
+  Receipt,
+  CheckSquare,
+  BarChart3,
+  Users,
+  Settings,
+  FileText,
   LogOut,
   User
 } from 'lucide-react';
@@ -51,7 +51,7 @@ export const Sidebar: React.FC = () => {
       href: '/employee/expenses',
       roles: ['EMPLOYEE', 'MANAGER', 'ADMIN']
     },
-    
+
     // Manager items
     {
       id: 'approval-queue',
@@ -60,7 +60,7 @@ export const Sidebar: React.FC = () => {
       href: '/manager/queue',
       roles: ['MANAGER', 'ADMIN']
     },
-    
+
     // Admin items
     {
       id: 'admin-dashboard',
@@ -89,17 +89,24 @@ export const Sidebar: React.FC = () => {
       icon: FileText,
       href: '/admin/expenses',
       roles: ['ADMIN']
+    },
+    {
+      id: 'reports',
+      label: 'Reports',
+      icon: BarChart3,
+      href: '/admin/reports',
+      roles: ['ADMIN']
     }
   ];
 
   // Filter navigation items based on user role
-  const filteredNavItems = navigationItems.filter(item => 
+  const filteredNavItems = navigationItems.filter(item =>
     !item.roles || item.roles.includes(user?.role || '')
   );
 
   const isActive = (href: string) => {
-    return location.pathname === href || 
-           (href !== '/employee/expenses' && location.pathname.startsWith(href));
+    return location.pathname === href ||
+      (href !== '/employee/expenses' && location.pathname.startsWith(href));
   };
 
   return (
@@ -119,15 +126,15 @@ export const Sidebar: React.FC = () => {
         {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
-          
+
           return (
             <Link
               key={item.id}
               to={item.href}
               className={`
                 group flex items-center justify-between px-3 py-2.5 rounded-lg transition-all duration-150
-                ${active 
-                  ? 'bg-indigo-600/20 text-indigo-400 border-l-3 border-indigo-500' 
+                ${active
+                  ? 'bg-indigo-600/20 text-indigo-400 border-l-3 border-indigo-500'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
                 }
               `}
@@ -136,7 +143,7 @@ export const Sidebar: React.FC = () => {
                 <Icon className="w-5 h-5" />
                 <span className="font-medium">{item.label}</span>
               </div>
-              
+
               {item.badge && item.badge > 0 && (
                 <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
                   {item.badge > 99 ? '99+' : item.badge}

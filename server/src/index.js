@@ -8,6 +8,10 @@ import userRoutes from '../routes/users.js';
 import expenseRoutes from '../routes/expenses.js';
 import currencyRoutes from '../routes/currency.js';
 import approvalRoutes from '../routes/approvals.js';
+import analyticsRoutes from '../routes/analytics.js';
+import companyExpensesRoutes from '../routes/companyExpenses.js';
+import approvalRulesRoutes from '../routes/approvalRules.js';
+import reportsRoutes from '../routes/reports.js';
 
 dotenv.config();
 
@@ -37,6 +41,10 @@ app.use('/api/users', userRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/currency', currencyRoutes);
 app.use('/api/approvals', approvalRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/company-expenses', companyExpensesRoutes);
+app.use('/api/approval-rules', approvalRulesRoutes);
+app.use('/api/reports', reportsRoutes);
 
 app.listen(PORT, () => {
   console.log(`🚀 Rembish server running on port ${PORT}`);

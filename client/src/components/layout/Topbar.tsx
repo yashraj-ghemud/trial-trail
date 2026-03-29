@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bell, X, Check, User } from 'lucide-react';
+import { Bell, User } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import { timeAgo } from '../../lib/utils';
+import { useAuthStore } from '../../store/authStore';
 
 interface NotificationDropdownProps {
   isOpen: boolean;
@@ -16,8 +17,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
     markAsRead,
     getNotificationIcon,
     getNotificationColor,
-    isMarkingAllAsRead,
-    isMarkingAsRead
+    isMarkingAllAsRead
   } = useNotifications();
 
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -42,7 +42,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
   if (!isOpen) return null;
 
   return (
-    <div 
+    <div
       ref={dropdownRef}
       className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-slate-200 z-50 max-h-96 overflow-hidden"
     >
@@ -139,15 +139,16 @@ export const Topbar: React.FC = () => {
   // Get page title based on current route
   const getPageTitle = () => {
     const path = window.location.pathname;
-    
+
     if (path.includes('/admin/dashboard')) return 'Admin Dashboard';
     if (path.includes('/admin/users')) return 'Team Members';
     if (path.includes('/admin/rules')) return 'Approval Rules';
     if (path.includes('/admin/expenses')) return 'All Expenses';
+    if (path.includes('/admin/reports')) return 'Reports';
     if (path.includes('/manager/queue')) return 'Approval Queue';
     if (path.includes('/employee/submit')) return 'Submit Expense';
     if (path.includes('/employee/expenses')) return 'My Expenses';
-    
+
     return 'Dashboard';
   };
 

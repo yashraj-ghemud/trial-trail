@@ -10,6 +10,13 @@ interface Country {
   flag: string;
 }
 
+const countryCodeToEmoji = (code: string) => {
+  if (!code || code.length !== 2) return '🏳️';
+  return code
+    .toUpperCase()
+    .replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0)));
+};
+
 export const Signup: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
@@ -32,13 +39,13 @@ export const Signup: React.FC = () => {
   useEffect(() => {
     const fetchCountries = async () => {
       try {
-        const response = await fetch('https://restcountries.com/v3.1/all?fields=name,flags,cca2');
+        const response = await fetch('https://restcountries.com/v3.1/all?fields=name,flag,cca2');
         const data = await response.json();
-        
+
         const countryList = data.map((country: any) => ({
           name: country.name.common,
           code: country.cca2,
-          flag: country.flags.svg || country.flag || '🏳️'
+          flag: country.flag || countryCodeToEmoji(country.cca2)
         })).sort((a: Country, b: Country) => a.name.localeCompare(b.name));
 
         setCountries(countryList);
@@ -129,8 +136,8 @@ export const Signup: React.FC = () => {
       {/* Left side - Branding */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 relative overflow-hidden">
         {/* Background pattern */}
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%239C92AC" fill-opacity="0.05"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20"></div>
-        
+        <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(#9CA3AF_1px,transparent_1px)] [background-size:24px_24px]"></div>
+
         <div className="relative z-10 flex flex-col justify-center px-12 py-16">
           {/* Logo */}
           <div className="mb-12">
@@ -320,8 +327,8 @@ export const Signup: React.FC = () => {
                     {selectedCountry ? (
                       <div className="flex items-center justify-between">
                         <div className="flex items-center">
-                          <span className="mr-2">{selectedCountry.flag}</span>
-                          <span>{selectedCountry.name}</span>
+                          <span className="mr-2" aria-hidden="true">{selectedCountry.flag}</span>
+                          <span className="text-slate-900">{selectedCountry.name}</span>
                         </div>
                         <ChevronDown className="h-4 w-4 text-slate-400" />
                       </div>
@@ -342,7 +349,7 @@ export const Signup: React.FC = () => {
                           placeholder="Search countries..."
                           value={searchCountry}
                           onChange={(e) => setSearchCountry(e.target.value)}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                           onClick={(e) => e.stopPropagation()}
                         />
                       </div>
@@ -354,8 +361,8 @@ export const Signup: React.FC = () => {
                             className="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center space-x-2 text-sm"
                             onClick={() => handleCountrySelect(country)}
                           >
-                            <span>{country.flag}</span>
-                            <span>{country.name}</span>
+                            <span aria-hidden="true">{country.flag}</span>
+                            <span className="text-slate-900">{country.name}</span>
                           </button>
                         ))}
                       </div>

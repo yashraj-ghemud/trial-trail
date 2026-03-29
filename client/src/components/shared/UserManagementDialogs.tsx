@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/axios';
 import { toast } from 'sonner';
 
@@ -9,10 +9,14 @@ interface User {
   name: string;
   email: string;
   role: string;
+  isActive: boolean;
   manager?: {
     id: number;
     name: string;
     email: string;
+  };
+  _count?: {
+    employees: number;
   };
 }
 
@@ -143,9 +147,9 @@ export const AssignManagerDialog: React.FC<AssignManagerDialogProps> = ({ isOpen
     queryFn: async () => {
       const response = await api.get('/users');
       const users = response.data.users as User[];
-      return users.filter(u => 
-        u.role === 'MANAGER' && 
-        u.isActive && 
+      return users.filter(u =>
+        u.role === 'MANAGER' &&
+        u.isActive &&
         u.id !== user?.id // Exclude the user themselves
       );
     },
@@ -154,8 +158,8 @@ export const AssignManagerDialog: React.FC<AssignManagerDialogProps> = ({ isOpen
 
   const assignManagerMutation = useMutation({
     mutationFn: async (newManagerId: string) => {
-      const response = await api.patch(`/users/${user?.id}/manager`, { 
-        managerId: newManagerId || null 
+      const response = await api.patch(`/users/${user?.id}/manager`, {
+        managerId: newManagerId || null
       });
       return response.data;
     },

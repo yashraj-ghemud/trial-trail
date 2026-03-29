@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import axios from 'axios';
-import { initializeApprovalChain } from './approvalEngine.js';
+import { initializeApprovalChain } from '../services/approvalEngine.js';
 
 const prisma = new PrismaClient();
 
@@ -120,7 +120,7 @@ export const createExpense = async (req, res) => {
 
     // Initialize approval chain
     const approvalResult = await initializeApprovalChain(expense.id);
-    
+
     // Create notification based on approval result
     if (approvalResult.autoApproved) {
       await prisma.notification.create({
@@ -159,8 +159,8 @@ export const createExpense = async (req, res) => {
   }
 };
 
-// Get exchange rate
-export const getExchangeRate = async (req, res) => {
+// Get exchange rate API endpoint
+export const getExchangeRateEndpoint = async (req, res) => {
   try {
     const { from, to } = req.query;
 

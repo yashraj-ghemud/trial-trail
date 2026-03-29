@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 interface OCRResult {
   amount?: string;
   date?: string;
+  currency?: string;
   vendor?: string;
   rawText?: string;
 }
@@ -23,6 +24,71 @@ export const ReceiptScanner: React.FC<ReceiptScannerProps> = ({ onOCRComplete })
   const [ocrResult, setOcrResult] = useState<OCRResult>({});
   const [error, setError] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const normalizeDate = (value: string): string | undefined => {
+    const trimmed = value.trim().replace(/,/g, '');
+
+    // yyyy-mm-dd or yyyy/mm/dd
+    let match = trimmed.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})$/);
+    if (match) {
+      const [, y, m, d] = match;
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+
+    // dd-mm-yyyy or mm-dd-yyyy -> assume day-first for OCR receipts
+    match = trimmed.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})$/);
+    if (match) {
+      let [, d, m, y] = match;
+      if (y.length === 2) {
+        y = `20${y}`;
+      }
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+
+    // 12 Jan 2026
+    match = trimmed.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/);
+    if (match) {
+      const [, d, monthText, y] = match;
+      const monthMap: Record<string, string> = {
+        jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+        jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+      };
+      const month = monthMap[monthText.toLowerCase().slice(0, 3)];
+      if (month) {
+        return `${y}-${month}-${d.padStart(2, '0')}`;
+      }
+    }
+
+    // Jan 12 2026
+    match = trimmed.match(/^([A-Za-z]{3,9})\s+(\d{1,2})\s+(\d{4})$/);
+    if (match) {
+      const [, monthText, d, y] = match;
+      const monthMap: Record<string, string> = {
+        jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+        jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+      };
+      const month = monthMap[monthText.toLowerCase().slice(0, 3)];
+      if (month) {
+        return `${y}-${month}-${d.padStart(2, '0')}`;
+      }
+    }
+
+    return undefined;
+  };
+
+  const detectCurrency = (text: string): string | undefined => {
+    const normalized = text.toUpperCase();
+
+    if (normalized.match(/\bINR\b|₹/)) return 'INR';
+    if (normalized.match(/\bUSD\b|US\$|\$/)) return 'USD';
+    if (normalized.match(/\bEUR\b|€/)) return 'EUR';
+    if (normalized.match(/\bGBP\b|£/)) return 'GBP';
+    if (normalized.match(/\bJPY\b|¥/)) return 'JPY';
+    if (normalized.match(/\bCAD\b|C\$/)) return 'CAD';
+    if (normalized.match(/\bAUD\b|A\$/)) return 'AUD';
+
+    return undefined;
+  };
 
   const parseOCRText = (text: string): OCRResult => {
     const result: OCRResult = { rawText: text };
@@ -44,18 +110,22 @@ export const ReceiptScanner: React.FC<ReceiptScannerProps> = ({ onOCRComplete })
 
     // Extract date using multiple patterns
     const datePatterns = [
-      /(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/,
+      /(\d{1,2}[.\/\-]\d{1,2}[.\/\-]\d{2,4})/,
       /(\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4})/i,
-      /(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})/
+      /((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2},?\s+\d{4})/i,
+      /(\d{4}[.\/\-]\d{1,2}[.\/\-]\d{1,2})/
     ];
 
     for (const pattern of datePatterns) {
       const match = text.match(pattern);
       if (match && match[1]) {
-        result.date = match[1];
+        result.date = normalizeDate(match[1]) || match[1];
         break;
       }
     }
+
+    // Detect currency from symbols or ISO codes
+    result.currency = detectCurrency(text);
 
     // Extract vendor (usually first non-empty line)
     const lines = text.split('\n').filter(line => line.trim().length > 0);
@@ -115,7 +185,7 @@ export const ReceiptScanner: React.FC<ReceiptScannerProps> = ({ onOCRComplete })
       const parsedResult = parseOCRText(result.data.text);
       setOcrResult(parsedResult);
       setState('complete');
-      
+
       // Notify parent component
       onOCRComplete(parsedResult, url);
 
@@ -223,7 +293,7 @@ export const ReceiptScanner: React.FC<ReceiptScannerProps> = ({ onOCRComplete })
               <CheckCircle className="w-8 h-8 text-green-500 mx-auto mb-2" />
               <h3 className="text-lg font-semibold text-green-400 mb-2">OCR Complete</h3>
             </div>
-            
+
             <div className="text-left space-y-2 mb-4">
               <div className="flex justify-between">
                 <span className="text-slate-400">Amount detected:</span>
@@ -235,6 +305,12 @@ export const ReceiptScanner: React.FC<ReceiptScannerProps> = ({ onOCRComplete })
                 <span className="text-slate-400">Date detected:</span>
                 <span className={ocrResult.date ? 'text-green-400 font-medium' : 'text-yellow-400'}>
                   {ocrResult.date || 'Not detected'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Currency detected:</span>
+                <span className={ocrResult.currency ? 'text-green-400 font-medium' : 'text-yellow-400'}>
+                  {ocrResult.currency || 'Not detected'}
                 </span>
               </div>
               <div className="flex justify-between">

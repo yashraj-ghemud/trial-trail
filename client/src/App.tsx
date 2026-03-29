@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
@@ -10,64 +10,24 @@ import { Signup } from './pages/auth/Signup';
 
 // Admin pages
 import { ManageUsers } from './pages/admin/ManageUsers';
+import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { CompanyExpenses } from './pages/admin/CompanyExpenses';
+import { ApprovalRules } from './pages/admin/ApprovalRules';
+import { Reports } from './pages/admin/Reports';
 
 // Employee pages
 import { SubmitExpense } from './pages/employee/SubmitExpense';
+import { ExpenseHistory } from './pages/employee/ExpenseHistory';
 
 // Manager pages
 import { ApprovalQueue } from './pages/manager/ApprovalQueue';
-
-// Placeholder components - will be created in subsequent modules
-const AdminDashboard = () => (
-  <AppShell>
-    <div>
-      <h1 className="text-2xl font-bold text-white mb-4">Admin Dashboard</h1>
-      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6">
-        <p className="text-slate-300">Welcome to Admin Dashboard! This will contain comprehensive analytics and management tools.</p>
-      </div>
-    </div>
-  </AppShell>
-);
-
-const ApprovalRules = () => (
-  <AppShell>
-    <div>
-      <h1 className="text-2xl font-bold text-white mb-4">Approval Rules</h1>
-      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6">
-        <p className="text-slate-300">Approval workflow configuration will be built here.</p>
-      </div>
-    </div>
-  </AppShell>
-);
-
-const AllExpenses = () => (
-  <AppShell>
-    <div>
-      <h1 className="text-2xl font-bold text-white mb-4">All Expenses</h1>
-      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6">
-        <p className="text-slate-300">Company-wide expense tracking will be built here.</p>
-      </div>
-    </div>
-  </AppShell>
-);
-
-const EmployeeExpenses = () => (
-  <AppShell>
-    <div>
-      <h1 className="text-2xl font-bold text-white mb-4">My Expenses</h1>
-      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6">
-        <p className="text-slate-300">Personal expense tracking will be built here.</p>
-      </div>
-    </div>
-  </AppShell>
-);
 
 const Unauthorized = () => (
   <div className="min-h-screen bg-slate-950 text-slate-50 flex items-center justify-center">
     <div className="text-center">
       <h1 className="text-4xl font-bold mb-4">Access Denied</h1>
       <p className="text-slate-400 mb-8">You don't have permission to access this page.</p>
-      <button 
+      <button
         onClick={() => window.history.back()}
         className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
       >
@@ -79,6 +39,15 @@ const Unauthorized = () => (
 
 function App() {
   const { isAuthenticated, user, initFromStorage } = useAuthStore();
+
+  const getHomeRoute = () => {
+    if (!user?.role) return '/login';
+
+    if (user.role === 'ADMIN') return '/admin/dashboard';
+    if (user.role === 'MANAGER') return '/manager/queue';
+
+    return '/employee/expenses';
+  };
 
   // Initialize auth state from storage on app load
   useEffect(() => {
@@ -102,84 +71,108 @@ function App() {
       <div className="min-h-screen bg-slate-950 text-slate-50">
         <Routes>
           {/* Public routes */}
-          <Route 
-            path="/" 
+          <Route
+            path="/"
             element={
               isAuthenticated ? (
-                <Navigate to={`/${user?.role?.toLowerCase()}/dashboard`} replace />
+                <Navigate to={getHomeRoute()} replace />
               ) : (
                 <Navigate to="/login" replace />
               )
-            } 
+            }
           />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          
+
           {/* Admin Routes */}
-          <Route 
-            path="/admin/dashboard" 
+          <Route
+            path="/admin/dashboard"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
-                <AdminDashboard />
+                <AppShell>
+                  <AdminDashboard />
+                </AppShell>
               </ProtectedRoute>
-            } 
+            }
           />
-          <Route 
-            path="/admin/users" 
+          <Route
+            path="/admin/users"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
-                <ManageUsers />
+                <AppShell>
+                  <ManageUsers />
+                </AppShell>
               </ProtectedRoute>
-            } 
+            }
           />
-          <Route 
-            path="/admin/rules" 
+          <Route
+            path="/admin/rules"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
-                <ApprovalRules />
+                <AppShell>
+                  <ApprovalRules />
+                </AppShell>
               </ProtectedRoute>
-            } 
+            }
           />
-          <Route 
-            path="/admin/expenses" 
+          <Route
+            path="/admin/expenses"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
-                <AllExpenses />
+                <AppShell>
+                  <CompanyExpenses />
+                </AppShell>
               </ProtectedRoute>
-            } 
+            }
           />
-          
+          <Route
+            path="/admin/reports"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <AppShell>
+                  <Reports />
+                </AppShell>
+              </ProtectedRoute>
+            }
+          />
+
           {/* Manager Routes */}
-          <Route 
-            path="/manager/queue" 
+          <Route
+            path="/manager/queue"
             element={
               <ProtectedRoute roles={["MANAGER", "ADMIN"]}>
-                <ApprovalQueue />
+                <AppShell>
+                  <ApprovalQueue />
+                </AppShell>
               </ProtectedRoute>
-            } 
+            }
           />
-          
+
           {/* Employee Routes */}
-          <Route 
-            path="/employee/submit" 
+          <Route
+            path="/employee/submit"
             element={
               <ProtectedRoute roles={["EMPLOYEE", "MANAGER", "ADMIN"]}>
-                <SubmitExpense />
+                <AppShell>
+                  <SubmitExpense />
+                </AppShell>
               </ProtectedRoute>
-            } 
+            }
           />
-          <Route 
-            path="/employee/expenses" 
+          <Route
+            path="/employee/expenses"
             element={
               <ProtectedRoute roles={["EMPLOYEE", "MANAGER", "ADMIN"]}>
-                <EmployeeExpenses />
+                <AppShell>
+                  <ExpenseHistory />
+                </AppShell>
               </ProtectedRoute>
-            } 
+            }
           />
-          
+
           {/* Unauthorized page */}
           <Route path="/unauthorized" element={<Unauthorized />} />
-          
+
           {/* Catch all route - redirect to login */}
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>

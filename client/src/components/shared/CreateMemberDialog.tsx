@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Eye, EyeOff } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/axios';
 import { toast } from 'sonner';
 
@@ -14,6 +14,7 @@ interface User {
   name: string;
   email: string;
   role: string;
+  isActive: boolean;
 }
 
 export const CreateMemberDialog: React.FC<CreateMemberDialogProps> = ({ isOpen, onClose }) => {
@@ -96,7 +97,7 @@ export const CreateMemberDialog: React.FC<CreateMemberDialogProps> = ({ isOpen, 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (validateForm()) {
       createUserMutation.mutate(formData);
     }
@@ -120,7 +121,7 @@ export const CreateMemberDialog: React.FC<CreateMemberDialogProps> = ({ isOpen, 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    
+
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
@@ -155,9 +156,8 @@ export const CreateMemberDialog: React.FC<CreateMemberDialogProps> = ({ isOpen, 
               name="name"
               value={formData.name}
               onChange={handleInputChange}
-              className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                errors.name ? 'border-red-500' : 'border-slate-700'
-              }`}
+              className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.name ? 'border-red-500' : 'border-slate-700'
+                }`}
               placeholder="John Doe"
             />
             {errors.name && (
@@ -175,9 +175,8 @@ export const CreateMemberDialog: React.FC<CreateMemberDialogProps> = ({ isOpen, 
               name="email"
               value={formData.email}
               onChange={handleInputChange}
-              className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                errors.email ? 'border-red-500' : 'border-slate-700'
-              }`}
+              className={`w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.email ? 'border-red-500' : 'border-slate-700'
+                }`}
               placeholder="john@company.com"
             />
             {errors.email && (
@@ -196,9 +195,8 @@ export const CreateMemberDialog: React.FC<CreateMemberDialogProps> = ({ isOpen, 
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
-                className={`w-full px-3 py-2 pr-10 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  errors.password ? 'border-red-500' : 'border-slate-700'
-                }`}
+                className={`w-full px-3 py-2 pr-10 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.password ? 'border-red-500' : 'border-slate-700'
+                  }`}
                 placeholder="Enter temporary password"
               />
               <button
@@ -225,9 +223,8 @@ export const CreateMemberDialog: React.FC<CreateMemberDialogProps> = ({ isOpen, 
                 name="confirmPassword"
                 value={formData.confirmPassword}
                 onChange={handleInputChange}
-                className={`w-full px-3 py-2 pr-10 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  errors.confirmPassword ? 'border-red-500' : 'border-slate-700'
-                }`}
+                className={`w-full px-3 py-2 pr-10 bg-slate-800 border rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.confirmPassword ? 'border-red-500' : 'border-slate-700'
+                  }`}
                 placeholder="Confirm password"
               />
               <button
