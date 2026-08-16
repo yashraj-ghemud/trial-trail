@@ -1,5 +1,32 @@
-# trial-trail
-> A full‑stack Smart Reimbursement Management System (monorepo) with a React + Vite client and a Node + Express server. The repository contains a working frontend shell, some backend controllers and route wiring, and dev scripts — several referenced backend modules and the Prisma schema are not present in the supplied files.
+<p align="center">
+  <img src="./.github/readme-assets/signal.gif" alt="Animated signal / product visual for trial-trail" width="100%" />
+</p>
+
+<h1 align="center">trial-trail</h1>
+
+<p align="center"><strong>A full‑stack Smart Reimbursement Management System (monorepo) with a React + Vite client and a Node + Express server. The repository contains a working frontend shell, some backend controllers and route wiring, and dev scripts — several referenced backend modules and the Prisma schema are not present in the supplied files.</strong></p>
+
+<p align="center"><code>REPO//SIGNAL</code> · <code>SIGNAL / PRODUCT</code> · <code>LOOPING README EXPERIENCE</code></p>
+
+## Live signal
+
+| Lens | Readout |
+| --- | --- |
+| Portfolio lane | **SIGNAL / PRODUCT** |
+| Code surface | **76** tracked files observed |
+| Primary materials | **JavaScript, React TSX, JSON, TypeScript** |
+| Verification | **0** test-related files observed |
+
+> A moving scan of the project surface. The animated frame above is a lightweight visual signature; the sections below remain the source of truth for implementation details.
+
+## Motion map
+
+`SIGNAL` → `SHAPE` → `RELEASE`
+
+Use the animated banner as the first signal, then move into the implementation dossier. The recommended next step is to verify the documented setup command against the repository scripts before extending the project.
+
+<details open>
+<summary><strong>Open the full project dossier</strong></summary>
 
 ## Overview
 This repository implements a two‑tier monorepo:
@@ -126,3 +153,9 @@ Contributors should treat missing auth and configuration files as blocking for s
 
 ## License
 - The root package.json includes "license": "ISC". No separate LICENSE file was present in the supplied dossier.
+
+</details>
+
+---
+
+<p align="center"><sub>README motion system · visual layer by RepoSignal · implementation details remain project-specific</sub></p>
